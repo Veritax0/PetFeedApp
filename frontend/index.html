@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comedero de mascotas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐾</text></svg>">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- Inicio de sesión -->
+  <section id="pantallaLogin" class="pantallaLogin">
+    <form id="formLogin" class="tarjeta login">
+      <h1>🐾 Comedero</h1>
+      <p class="tenue">Ingresa el usuario y la clave de la API (USUARIO_API / CLAVE_API).</p>
+      <label>Usuario <input name="usuario" autocomplete="username" required></label>
+      <label>Clave <input name="clave" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Entrar</button>
+      <p id="errorLogin" class="error" hidden></p>
+    </form>
+  </section>
+
+  <!-- Aplicación -->
+  <main id="pantallaApp" hidden>
+    <header class="barra">
+      <h1>🐾 Comedero de mascotas</h1>
+      <div class="barraDerecha">
+        <label class="selectorComedero">Comedero
+          <select id="selectComedero"></select>
+        </label>
+        <button id="botonSalir" class="secundario">Salir</button>
+      </div>
+    </header>
+
+    <p id="avisoGeneral" class="aviso" hidden></p>
+
+    <div class="rejilla">
+      <!-- Peso -->
+      <section class="tarjeta" id="tarjetaPeso">
+        <div class="tituloTarjeta">
+          <h2>Comida en el recipiente</h2>
+          <button id="botonActualizarPeso" class="secundario pequeno">Actualizar</button>
+        </div>
+        <div class="pesoGrande"><span id="valorPeso">—</span><span id="unidadPeso"></span></div>
+        <p id="detallePeso" class="tenue">Cargando…</p>
+        <svg id="graficaPeso" class="grafica" viewBox="0 0 300 80" preserveAspectRatio="none" aria-label="Historial de peso"></svg>
+        <p class="tenue pequeno">Se actualiza solo cada 5 segundos · últimas 60 lecturas</p>
+
+        <details id="panelCalibracion">
+          <summary>Calibrar báscula</summary>
+          <ol class="pasos">
+            <li>Deja el recipiente <b>vacío</b> y pulsa:
+              <button type="button" id="botonLeerTara" class="secundario pequeno">Leer tara</button>
+              <span id="valorTara" class="tenue"></span></li>
+            <li>Pon un objeto de peso conocido y pulsa:
+              <button type="button" id="botonLeerConPeso" class="secundario pequeno">Leer con peso</button>
+              <span id="valorConPeso" class="tenue"></span></li>
+            <li><label>Peso del objeto (g) <input id="inputPesoReferencia" type="number" min="1" step="0.1"></label></li>
+          </ol>
+          <button type="button" id="botonGuardarCalibracion">Guardar calibración</button>
+          <p id="mensajeCalibracion" class="tenue"></p>
+        </details>
+      </section>
+
+      <!-- Agregar mascota -->
+      <section class="tarjeta">
+        <h2>Agregar mascota</h2>
+        <form id="formMascota">
+          <label>Nombre <input name="nombre" maxlength="100" required></label>
+          <label>Tag RFID (10 caracteres hex, opcional)
+            <div class="filaTag">
+              <input name="tagHex" id="inputTagNuevo" maxlength="10" placeholder="Ej: 04A1B2C3D4" pattern="[0-9A-Fa-f]{10}">
+              <button type="button" id="botonLeerTag" class="secundario">Leer del sensor</button>
+            </div>
+          </label>
+          <p id="estadoLecturaTag" class="tenue pequeno"></p>
+          <label class="check"><input type="checkbox" name="autorizar" checked> Permitirle comer en el comedero seleccionado</label>
+          <button type="submit">Guardar mascota</button>
+          <p id="mensajeMascota"></p>
+        </form>
+      </section>
+
+      <!-- Lista de mascotas -->
+      <section class="tarjeta anchoCompleto">
+        <div class="tituloTarjeta">
+          <h2>Mascotas</h2>
+          <button id="botonActualizarMascotas" class="secundario pequeno">Actualizar</button>
+        </div>
+        <div id="listaMascotas" class="listaMascotas"></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
