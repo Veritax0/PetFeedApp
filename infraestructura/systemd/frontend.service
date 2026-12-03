@@ -1,0 +1,16 @@
+[Unit]
+Description=Frontend del comedero de mascotas
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=juan
+WorkingDirectory=/home/juan/PetFeedApp
+EnvironmentFile=/home/juan/PetFeedApp/.env 
+ExecStart=python /home/juan/PetFeedApp/frontend/servidor.py
+StateDirectory=front
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
