@@ -80,6 +80,32 @@
         </form>
       </section>
 
+      <!-- Visitas al comedero -->
+      <section class="tarjeta anchoCompleto" id="tarjetaVisitas">
+        <div class="tituloTarjeta">
+          <h2>Visitas al comedero</h2>
+          <div class="filtros">
+            <select id="selectMascotaVisitas"><option value="">Todas las mascotas</option></select>
+            <select id="selectDiasVisitas">
+              <option value="7">Últimos 7 días</option>
+              <option value="14">Últimos 14 días</option>
+              <option value="30">Últimos 30 días</option>
+            </select>
+          </div>
+        </div>
+        <p id="resumenVisitas" class="tenue">Cargando…</p>
+        <div id="graficaVisitas" class="graficaBarras" aria-label="Visitas por día"></div>
+        <div id="leyendaVisitas" class="leyenda"></div>
+        <h3 class="subtitulo">Últimas visitas</h3>
+        <div class="tablaScroll">
+          <table class="tablaVisitas">
+            <thead><tr><th>Mascota</th><th>Llegó</th><th>Duración</th><th>Comió</th></tr></thead>
+            <tbody id="cuerpoVisitas"></tbody>
+          </table>
+        </div>
+        <p class="tenue pequeno">Una visita empieza cuando el lector reconoce un tag autorizado y termina tras unos segundos sin detectarlo. Solo cuentan mascotas con tag activo y autorizadas en este comedero.</p>
+      </section>
+
       <!-- Lista de mascotas -->
       <section class="tarjeta anchoCompleto">
         <div class="tituloTarjeta">
