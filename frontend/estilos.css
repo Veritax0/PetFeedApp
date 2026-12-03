@@ -1,0 +1,99 @@
+:root {
+  --fondo: #f5f3ee;
+  --tarjeta: #ffffff;
+  --texto: #1f2a24;
+  --tenue: #6b756f;
+  --borde: #e2ded4;
+  --acento: #2f7d5b;
+  --acentoSuave: #e3f1ea;
+  --error: #b3261e;
+  --aviso: #8a5a00;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 1.25rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+[hidden] { display: none !important; }
+
+.tenue { color: var(--tenue); }
+.pequeno { font-size: .8rem; }
+.error { color: var(--error); }
+.exito { color: var(--acento); }
+
+button {
+  font: inherit; border: 0; border-radius: 8px; padding: .55rem 1rem;
+  background: var(--acento); color: #fff; cursor: pointer;
+}
+button:hover { filter: brightness(1.08); }
+button:disabled { opacity: .55; cursor: default; }
+button.secundario { background: var(--acentoSuave); color: var(--acento); }
+button.peligro { background: #fbe9e7; color: var(--error); }
+button.pequeno { padding: .3rem .65rem; font-size: .85rem; }
+
+input, select {
+  font: inherit; padding: .5rem .6rem; border: 1px solid var(--borde);
+  border-radius: 8px; background: #fff; width: 100%;
+}
+label { display: block; margin-bottom: .75rem; font-size: .9rem; }
+label > input, label > select, label > .filaTag { margin-top: .25rem; }
+label.check { display: flex; gap: .5rem; align-items: center; }
+label.check input { width: auto; }
+
+.tarjeta {
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 14px; padding: 1.1rem 1.2rem;
+}
+.tituloTarjeta { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.tituloTarjeta h2 { margin: 0; }
+
+.pantallaLogin { min-height: 100vh; display: grid; place-items: center; padding: 1rem; }
+.login { width: min(360px, 100%); }
+.login h1 { margin-bottom: .5rem; }
+
+.barra {
+  display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center;
+  padding: .9rem 1.25rem; background: var(--tarjeta); border-bottom: 1px solid var(--borde);
+}
+.barraDerecha { display: flex; gap: .75rem; align-items: center; }
+.selectorComedero { display: flex; gap: .5rem; align-items: center; margin: 0; }
+.selectorComedero select { width: auto; min-width: 180px; margin: 0; }
+
+.aviso { margin: 1rem 1.25rem 0; padding: .7rem 1rem; border-radius: 10px; background: #fff4dc; color: var(--aviso); }
+
+.rejilla {
+  display: grid; gap: 1rem; padding: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  max-width: 1100px; margin: 0 auto;
+}
+.anchoCompleto { grid-column: 1 / -1; }
+
+.pesoGrande { font-size: 3rem; font-weight: 700; line-height: 1.1; color: var(--acento); }
+.pesoGrande #unidadPeso { font-size: 1.2rem; font-weight: 500; margin-left: .3rem; color: var(--tenue); }
+.grafica { width: 100%; height: 80px; margin-top: .5rem; background: #fafaf7; border-radius: 8px; }
+
+details { margin-top: 1rem; border-top: 1px solid var(--borde); padding-top: .75rem; }
+summary { cursor: pointer; font-weight: 600; }
+.pasos { padding-left: 1.2rem; }
+.pasos li { margin-bottom: .6rem; }
+
+.filaTag { display: flex; gap: .5rem; }
+.filaTag button { white-space: nowrap; }
+
+.listaMascotas { display: grid; gap: .75rem; }
+.mascota { border: 1px solid var(--borde); border-radius: 10px; padding: .8rem 1rem; }
+.cabeceraMascota { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+.cabeceraMascota h3 { margin: 0; font-size: 1rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; align-items: center; }
+.tag {
+  display: inline-flex; gap: .4rem; align-items: center; font-family: ui-monospace, monospace;
+  font-size: .85rem; padding: .25rem .5rem; border-radius: 6px; background: var(--acentoSuave);
+}
+.tag.inactivo { background: #eee; color: var(--tenue); text-decoration: line-through; }
+.tag button { padding: .1rem .4rem; font-size: .75rem; font-family: system-ui, sans-serif; }
+.agregarTag { display: flex; gap: .4rem; margin-top: .6rem; }
+.agregarTag input { max-width: 180px; padding: .3rem .5rem; }
+.vacio { color: var(--tenue); text-align: center; padding: 1rem; }
