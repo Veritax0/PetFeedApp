@@ -5,6 +5,8 @@ const urlApi = "/api";
 const segundosRefrescoPeso = 5;
 const cantidadLecturasGrafica = 60;
 const segundosEsperaTag = 30;
+const segundosRefrescoVisitas = 15;
+const coloresMascotas = ["#2f7d5b", "#d08a2e", "#4a6fb5", "#b5517a", "#7a5fb0", "#3a9aa3", "#8a8f3a", "#c0563b"];
 
 const estado = {
   credenciales: sessionStorage.getItem("credencialesComedero"),
@@ -12,6 +14,7 @@ const estado = {
   mascotas: [],
   comederoId: localStorage.getItem("comederoSeleccionado"),
   temporizadorPeso: null,
+  temporizadorVisitas: null,
   calibracion: { tara: null, conPeso: null },
 };
 
@@ -106,6 +109,7 @@ function cerrarSesion(mensaje) {
   sessionStorage.removeItem("credencialesComedero");
   estado.credenciales = null;
   clearInterval(estado.temporizadorPeso);
+  clearInterval(estado.temporizadorVisitas);
   $("#pantallaApp").hidden = true;
   $("#pantallaLogin").hidden = false;
   const error = $("#errorLogin");
@@ -121,6 +125,9 @@ async function abrirApp() {
   await actualizarPeso();
   clearInterval(estado.temporizadorPeso);
   estado.temporizadorPeso = setInterval(actualizarPeso, segundosRefrescoPeso * 1000);
+  await actualizarVisitas();
+  clearInterval(estado.temporizadorVisitas);
+  estado.temporizadorVisitas = setInterval(actualizarVisitas, segundosRefrescoVisitas * 1000);
 }
 
 // ---------- Comederos ----------
@@ -182,6 +189,7 @@ async function cambiarComedero(evento) {
   await cargarComederos();
   pintarMascotas();
   await actualizarPeso();
+  await actualizarVisitas();
 }
 
 // ---------- Peso ----------
@@ -307,6 +315,7 @@ async function guardarCalibracion() {
 async function cargarMascotas() {
   estado.mascotas = await llamarApi("GET", "/mascotas");
   pintarMascotas();
+  llenarSelectorMascotasVisitas();
 }
 
 function pintarMascotas() {
@@ -472,6 +481,136 @@ async function guardarMascota(evento) {
   }
 }
 
+
+// ---------- Visitas (sesiones de comida) ----------
+
+function colorDeMascota(mascotaId) {
+  const posicion = estado.mascotas.findIndex((m) => m.id === mascotaId);
+  return coloresMascotas[(posicion >= 0 ? posicion : mascotaId) % coloresMascotas.length];
+}
+
+function nombreDeMascota(mascotaId) {
+  const mascota = estado.mascotas.find((m) => m.id === mascotaId);
+  return mascota ? mascota.nombre : `Mascota #${mascotaId}`;
+}
+
+function llenarSelectorMascotasVisitas() {
+  const selector = $("#selectMascotaVisitas");
+  const valorActual = selector.value;
+  selector.replaceChildren(crear("option", { value: "" }, "Todas las mascotas"),
+    ...estado.mascotas.map((m) => crear("option", { value: m.id }, m.nombre)));
+  selector.value = estado.mascotas.some((m) => String(m.id) === valorActual) ? valorActual : "";
+}
+
+// Clave del día en hora local (no UTC), para agrupar las visitas por día del usuario.
+function claveDia(fecha) {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+}
+
+function formatearDuracion(milisegundos) {
+  const segundos = Math.max(0, Math.round(milisegundos / 1000));
+  if (segundos < 60) return `${segundos} s`;
+  const minutos = Math.floor(segundos / 60);
+  return `${minutos} min ${segundos % 60} s`;
+}
+
+async function actualizarVisitas() {
+  if (!estado.comederoId) {
+    $("#resumenVisitas").textContent = "Sin comedero seleccionado.";
+    $("#graficaVisitas").replaceChildren();
+    $("#cuerpoVisitas").replaceChildren();
+    return;
+  }
+  const dias = parseInt($("#selectDiasVisitas").value, 10);
+  const mascotaId = $("#selectMascotaVisitas").value;
+  const desde = new Date();
+  desde.setHours(0, 0, 0, 0);
+  desde.setDate(desde.getDate() - (dias - 1));
+  const parametros = new URLSearchParams({ desde: desde.toISOString(), limite: "2000" });
+  if (mascotaId) parametros.set("mascotaId", mascotaId);
+  try {
+    const sesiones = await llamarApi("GET", `/comederos/${encodeURIComponent(estado.comederoId)}/sesiones?${parametros}`);
+    pintarVisitas(sesiones, desde, dias);
+  } catch (e) {
+    if (e.codigo !== 401) $("#resumenVisitas").textContent = `No se pudieron cargar las visitas: ${e.message}`;
+  }
+}
+
+function pintarVisitas(sesiones, desde, dias) {
+  // Días del rango, del más antiguo al más reciente.
+  const listaDias = [];
+  for (let i = 0; i < dias; i++) {
+    const dia = new Date(desde);
+    dia.setDate(desde.getDate() + i);
+    listaDias.push(dia);
+  }
+  const conteo = new Map(listaDias.map((d) => [claveDia(d), new Map()]));
+  const gramosPorDia = new Map();
+  let gramosTotales = 0;
+  for (const sesion of sesiones) {
+    const clave = claveDia(aFecha(sesion.inicio));
+    if (!conteo.has(clave)) continue;
+    const porMascota = conteo.get(clave);
+    porMascota.set(sesion.mascotaId, (porMascota.get(sesion.mascotaId) || 0) + 1);
+    if (sesion.consumoGramos !== null && sesion.consumoGramos > 0) {
+      gramosPorDia.set(clave, (gramosPorDia.get(clave) || 0) + sesion.consumoGramos);
+      gramosTotales += sesion.consumoGramos;
+    }
+  }
+
+  // Resumen
+  const hoy = conteo.get(claveDia(new Date()));
+  const visitasHoy = hoy ? [...hoy.values()].reduce((a, b) => a + b, 0) : 0;
+  let resumen = `${sesiones.length} visita${sesiones.length === 1 ? "" : "s"} en los últimos ${dias} días · ${visitasHoy} hoy`;
+  if (gramosTotales > 0) resumen += ` · ${Math.round(gramosTotales)} g consumidos`;
+  if (sesiones.length === 0) resumen = `No hay visitas registradas en los últimos ${dias} días.`;
+  $("#resumenVisitas").textContent = resumen;
+
+  // Gráfica de barras apiladas por mascota
+  const maximo = Math.max(1, ...[...conteo.values()].map((m) => [...m.values()].reduce((a, b) => a + b, 0)));
+  const columnas = listaDias.map((dia) => {
+    const clave = claveDia(dia);
+    const porMascota = conteo.get(clave);
+    const total = [...porMascota.values()].reduce((a, b) => a + b, 0);
+    const gramos = gramosPorDia.get(clave);
+    const detalle = [...porMascota.entries()].map(([id, n]) => `${nombreDeMascota(id)}: ${n}`).join(", ");
+    const titulo = `${dia.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "short" })}: ${total} visita(s)`
+      + (detalle ? ` (${detalle})` : "") + (gramos ? ` · ${Math.round(gramos)} g` : "");
+    const pila = crear("div", { class: "pilaBarras", style: `height:${(total / maximo) * 85}%` },
+      ...[...porMascota.entries()].map(([id, n]) =>
+        crear("div", { style: `height:${(n / total) * 100}%;background:${colorDeMascota(id)}` })));
+    return crear("div", { class: "columnaDia", title: titulo },
+      crear("span", { class: "numeroDia" }, total ? String(total) : ""), pila);
+  });
+  const etiquetas = crear("div", { class: "etiquetasDias" }, ...listaDias.map((dia) =>
+    crear("span", {}, dias <= 14
+      ? dia.toLocaleDateString("es-CO", { weekday: "short", day: "numeric" })
+      : (dia.getDate() % 5 === 1 ? String(dia.getDate()) : ""))));
+  const grafica = $("#graficaVisitas");
+  grafica.replaceChildren(...columnas);
+  grafica.nextElementSibling?.classList.contains("etiquetasDias") && grafica.nextElementSibling.remove();
+  grafica.after(etiquetas);
+
+  // Leyenda
+  const idsPresentes = [...new Set(sesiones.map((s) => s.mascotaId))];
+  $("#leyendaVisitas").replaceChildren(...idsPresentes.map((id) =>
+    crear("span", {}, crear("i", { style: `background:${colorDeMascota(id)}` }), nombreDeMascota(id))));
+
+  // Tabla de últimas visitas (vienen de la más reciente a la más antigua)
+  const filas = sesiones.slice(0, 30).map((sesion) => {
+    const inicio = aFecha(sesion.inicio);
+    const fin = aFecha(sesion.fin || sesion.ultimaDeteccion);
+    const enCurso = !sesion.fin;
+    return crear("tr", {},
+      crear("td", {}, crear("i", { style: `display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${colorDeMascota(sesion.mascotaId)}` }), nombreDeMascota(sesion.mascotaId)),
+      crear("td", {}, inicio.toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })),
+      crear("td", enCurso ? { class: "enCurso" } : {}, enCurso ? "comiendo ahora" : formatearDuracion(fin - inicio)),
+      crear("td", {}, sesion.consumoGramos === null ? "—" : `${Math.max(0, sesion.consumoGramos)} g`));
+  });
+  $("#cuerpoVisitas").replaceChildren(...(filas.length ? filas
+    : [crear("tr", {}, crear("td", { colspan: "4", class: "vacio" }, "Sin visitas todavía."))]));
+}
+
 // ---------- Arranque ----------
 
 $("#formLogin").addEventListener("submit", iniciarSesion);
@@ -483,6 +622,8 @@ $("#botonLeerTara").addEventListener("click", () => leerPesoCrudo("#valorTara", 
 $("#botonLeerConPeso").addEventListener("click", () => leerPesoCrudo("#valorConPeso", "conPeso"));
 $("#botonGuardarCalibracion").addEventListener("click", guardarCalibracion);
 $("#formMascota").addEventListener("submit", guardarMascota);
+$("#selectDiasVisitas").addEventListener("change", actualizarVisitas);
+$("#selectMascotaVisitas").addEventListener("change", actualizarVisitas);
 $("#botonLeerTag").addEventListener("click", () => leerTagDelSensor($("#inputTagNuevo"), $("#estadoLecturaTag")));
 
 if (estado.credenciales) {
