@@ -6,6 +6,10 @@ const segundosRefrescoPeso = 5;
 const cantidadLecturasGrafica = 60;
 const segundosEsperaTag = 30;
 const segundosRefrescoVisitas = 15;
+// Todas las fechas se muestran en hora de Colombia, sin importar la zona del dispositivo.
+// Colombia no tiene horario de verano: siempre es UTC-5.
+const zonaHoraria = "America/Bogota";
+const horasDesfaseColombia = -5;
 const coloresMascotas = ["#2f7d5b", "#d08a2e", "#4a6fb5", "#b5517a", "#7a5fb0", "#3a9aa3", "#8a8f3a", "#c0563b"];
 
 const estado = {
@@ -61,12 +65,16 @@ function aFecha(texto) {
   return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(texto) ? texto : texto + "Z");
 }
 
+function formatearFecha(fecha, opciones = {}) {
+  return fecha.toLocaleString("es-CO", { timeZone: zonaHoraria, ...opciones });
+}
+
 function hace(fecha) {
   const segundos = Math.round((Date.now() - fecha.getTime()) / 1000);
   if (segundos < 60) return `hace ${Math.max(segundos, 0)} s`;
   if (segundos < 3600) return `hace ${Math.round(segundos / 60)} min`;
   if (segundos < 86400) return `hace ${Math.round(segundos / 3600)} h`;
-  return fecha.toLocaleString("es-CO");
+  return formatearFecha(fecha);
 }
 
 function crear(etiqueta, atributos = {}, ...hijos) {
@@ -361,7 +369,7 @@ function pintarMascota(mascota, comedero) {
       crear("h3", {}, `🐶 ${mascota.nombre}`),
       crear("label", { class: "check" }, casilla,
         comedero ? `Puede comer en ${comedero.nombre || comedero.id}` : "Sin comedero")),
-    crear("p", { class: "tenue pequeno" }, `Registrada el ${fecha ? fecha.toLocaleDateString("es-CO") : "—"} · id ${mascota.id}`),
+    crear("p", { class: "tenue pequeno" }, `Registrada el ${fecha ? formatearFecha(fecha, { day: "numeric", month: "numeric", year: "numeric" }) : "—"} · id ${mascota.id}`),
     crear("div", { class: "tags" }, ...tags),
     agregarTag);
 }
@@ -502,9 +510,21 @@ function llenarSelectorMascotasVisitas() {
   selector.value = estado.mascotas.some((m) => String(m.id) === valorActual) ? valorActual : "";
 }
 
-// Clave del día en hora local (no UTC), para agrupar las visitas por día del usuario.
+// Clave del día en hora de Colombia (AAAA-MM-DD), para agrupar las visitas por día.
+const formatoDiaColombia = new Intl.DateTimeFormat("en-CA", {
+  timeZone: zonaHoraria, year: "numeric", month: "2-digit", day: "2-digit",
+});
 function claveDia(fecha) {
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+  return formatoDiaColombia.format(fecha);
+}
+
+// Medianoche en Colombia de hace `diasAtras` días, como instante real (Date).
+function medianocheColombia(diasAtras = 0) {
+  const ahoraEnColombia = new Date(Date.now() + horasDesfaseColombia * 3600 * 1000);
+  return new Date(Date.UTC(
+    ahoraEnColombia.getUTCFullYear(), ahoraEnColombia.getUTCMonth(), ahoraEnColombia.getUTCDate() - diasAtras,
+    -horasDesfaseColombia,
+  ));
 }
 
 function formatearDuracion(milisegundos) {
@@ -523,9 +543,7 @@ async function actualizarVisitas() {
   }
   const dias = parseInt($("#selectDiasVisitas").value, 10);
   const mascotaId = $("#selectMascotaVisitas").value;
-  const desde = new Date();
-  desde.setHours(0, 0, 0, 0);
-  desde.setDate(desde.getDate() - (dias - 1));
+  const desde = medianocheColombia(dias - 1);
   const parametros = new URLSearchParams({ desde: desde.toISOString(), limite: "2000" });
   if (mascotaId) parametros.set("mascotaId", mascotaId);
   try {
@@ -540,9 +558,8 @@ function pintarVisitas(sesiones, desde, dias) {
   // Días del rango, del más antiguo al más reciente.
   const listaDias = [];
   for (let i = 0; i < dias; i++) {
-    const dia = new Date(desde);
-    dia.setDate(desde.getDate() + i);
-    listaDias.push(dia);
+    // Mediodía de cada día en Colombia, para que las etiquetas no se corran de día.
+    listaDias.push(new Date(desde.getTime() + (i * 24 + 12) * 3600 * 1000));
   }
   const conteo = new Map(listaDias.map((d) => [claveDia(d), new Map()]));
   const gramosPorDia = new Map();
@@ -574,7 +591,7 @@ function pintarVisitas(sesiones, desde, dias) {
     const total = [...porMascota.values()].reduce((a, b) => a + b, 0);
     const gramos = gramosPorDia.get(clave);
     const detalle = [...porMascota.entries()].map(([id, n]) => `${nombreDeMascota(id)}: ${n}`).join(", ");
-    const titulo = `${dia.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "short" })}: ${total} visita(s)`
+    const titulo = `${formatearFecha(dia, { weekday: "long", day: "numeric", month: "short" })}: ${total} visita(s)`
       + (detalle ? ` (${detalle})` : "") + (gramos ? ` · ${Math.round(gramos)} g` : "");
     const pila = crear("div", { class: "pilaBarras", style: `height:${(total / maximo) * 85}%` },
       ...[...porMascota.entries()].map(([id, n]) =>
@@ -584,8 +601,8 @@ function pintarVisitas(sesiones, desde, dias) {
   });
   const etiquetas = crear("div", { class: "etiquetasDias" }, ...listaDias.map((dia) =>
     crear("span", {}, dias <= 14
-      ? dia.toLocaleDateString("es-CO", { weekday: "short", day: "numeric" })
-      : (dia.getDate() % 5 === 1 ? String(dia.getDate()) : ""))));
+      ? formatearFecha(dia, { weekday: "short", day: "numeric" })
+      : (Number(claveDia(dia).slice(8)) % 5 === 1 ? String(Number(claveDia(dia).slice(8))) : ""))));
   const grafica = $("#graficaVisitas");
   grafica.replaceChildren(...columnas);
   grafica.nextElementSibling?.classList.contains("etiquetasDias") && grafica.nextElementSibling.remove();
@@ -603,7 +620,7 @@ function pintarVisitas(sesiones, desde, dias) {
     const enCurso = !sesion.fin;
     return crear("tr", {},
       crear("td", {}, crear("i", { style: `display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:${colorDeMascota(sesion.mascotaId)}` }), nombreDeMascota(sesion.mascotaId)),
-      crear("td", {}, inicio.toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })),
+      crear("td", {}, formatearFecha(inicio, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })),
       crear("td", enCurso ? { class: "enCurso" } : {}, enCurso ? "comiendo ahora" : formatearDuracion(fin - inicio)),
       crear("td", {}, sesion.consumoGramos === null ? "—" : `${Math.max(0, sesion.consumoGramos)} g`));
   });
