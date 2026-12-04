@@ -1,65 +1,14 @@
-# PetFeedApp
-
-**PetFeedApp** es el backend de una solución IoT para la alimentación automática de mascotas. Su objetivo es gestionar la comunicación entre los dispositivos físicos del sistema y los servicios encargados de procesar la información, utilizando una API REST y el protocolo MQTT.
-
-El proyecto centraliza la lógica de comunicación, el procesamiento de mensajes y la persistencia de información, proporcionando una base para la integración y administración del comedero automático.
-
-## Tecnologías utilizadas
-
-- **Python 3.11+:** lenguaje principal del proyecto.
-- **FastAPI:** desarrollo de la API REST.
-- **Uvicorn:** servidor ASGI para ejecutar la aplicación.
-- **SQLAlchemy:** gestión de persistencia e interacción con la base de datos.
-- **Paho MQTT:** comunicación mediante el protocolo MQTT.
-- **Mosquitto:** broker encargado de gestionar la mensajería MQTT.
-- **pytest:** ejecución de pruebas automatizadas.
-- **HTTPX:** cliente HTTP utilizado en las pruebas.
-- **uv:** gestión de dependencias y entorno de desarrollo.
-
-## Estructura del proyecto
-
-El repositorio está organizado de la siguiente manera:
-
-```text
-PetFeedApp/
-│
-├── comedero/
-│   └── ...                 # Código fuente de la aplicación backend
-│
-├── mosquitto/
-│   └── ...                 # Configuración del broker MQTT
-│
-├── infraestructura/
-│   └── systemd/
-│       └── ...             # Configuración de servicios del sistema
-│
-├── tests/
-│   └── ...                 # Pruebas automatizadas
-│
-├── pyproject.toml          # Configuración y dependencias del proyecto
-├── uv.lock                 # Versiones bloqueadas de dependencias
-└── README.md               # Documentación del proyecto
-```
-
-### Descripción de los componentes
-
-- **comedero:** contiene el código fuente del backend, incluyendo la API y los componentes encargados de gestionar la comunicación y el procesamiento de información.
-- **mosquitto:** contiene los archivos de configuración relacionados con el broker MQTT, que permite el intercambio de mensajes entre los componentes del sistema.
-- **infraestructura/systemd:** incluye los recursos necesarios para configurar y administrar la ejecución del servicio mediante Systemd en sistemas Linux.
-- **tests:** contiene las pruebas automatizadas utilizadas para verificar el funcionamiento de la aplicación.
-- **pyproject.toml:** define la configuración del proyecto y sus dependencias.
-- **uv.lock:** garantiza la instalación de versiones consistentes de las dependencias.
-
 ## Instalación y ejecución
 
 ### Requisitos previos
 
-Antes de ejecutar el proyecto, es necesario contar con:
+Para ejecutar el proyecto se requiere:
 
 - Python 3.11 o superior.
 - [uv](https://docs.astral.sh/uv/).
+- Node.js y un gestor de paquetes compatible con el frontend.
 - Mosquitto instalado y configurado.
-- Una instancia de base de datos compatible con la configuración de la aplicación.
+- Una instancia de base de datos compatible con la configuración del backend.
 
 ### 1. Clonar el repositorio
 
@@ -68,38 +17,126 @@ git clone https://github.com/Veritax0/PetFeedApp.git
 cd PetFeedApp
 ```
 
-### 2. Instalar las dependencias
+### 2. Configurar el backend
 
-Utilizar uv para crear el entorno virtual e instalar las dependencias:
+Instalar las dependencias desde el directorio raíz:
 
 ```bash
 uv sync
 ```
 
-### 3. Configurar los servicios
+Verificar que los parámetros de conexión a la base de datos y al broker MQTT estén correctamente configurados.
 
-Verificar la configuración del broker MQTT ubicada en el directorio `mosquitto/`.
+### 3. Ejecutar el backend
 
-También se debe comprobar que los parámetros de conexión a la base de datos y al broker MQTT coincidan con los valores esperados por la aplicación.
+El backend puede ejecutarse directamente desde Linux utilizando Python o Uvicorn.
 
-### 4. Ejecutar el backend
-
-La aplicación utiliza FastAPI y Uvicorn para proporcionar sus servicios HTTP.
+**Mediante Uvicorn:**
 
 ```bash
-uv run uvicorn comedero.api:app --reload
+uv run uvicorn <modulo>:app --host 0.0.0.0 --port 8000
 ```
 
-La opción `--reload` permite reiniciar automáticamente el servidor cuando se realizan cambios en el código fuente.
+**Mediante Python:**
+
+```bash
+uv run python <archivo_principal>.py
+```
+
+Los nombres del módulo y del archivo principal deben corresponder con el punto de entrada definido en el proyecto.
+
+Para desarrollo se puede agregar `--reload` al comando de Uvicorn.
+
+### 4. Ejecutar el frontend
+
+Ingresar al directorio del frontend:
+
+```bash
+cd frontend
+```
+
+Instalar las dependencias utilizando el gestor de paquetes definido por el proyecto y ejecutar el script de desarrollo correspondiente.
+
+Para producción, compilar la aplicación y servir los archivos generados mediante un servidor web.
 
 ### 5. Ejecutar las pruebas
 
-Para ejecutar las pruebas automatizadas del proyecto:
+Desde el directorio raíz:
 
 ```bash
 uv run pytest
 ```
 
-## Resumen
+## Despliegue en Raspberry Pi
 
-PetFeedApp proporciona la infraestructura backend necesaria para una solución de alimentación automática de mascotas basada en IoT. Mediante la integración de FastAPI, MQTT y SQLAlchemy, permite centralizar la comunicación entre los dispositivos, gestionar el procesamiento de información y mantener una estructura organizada para el desarrollo y despliegue del sistema.
+El proyecto incluye archivos de configuración `.service` en `infraestructura/systemd/`, que permiten registrar y ejecutar el backend como un servicio de Linux.
+
+Este mecanismo permite mantener la aplicación ejecutándose en segundo plano, iniciarla automáticamente con el sistema y administrarla mediante Systemd.
+
+### 1. Configurar el servicio
+
+Copiar el archivo `.service` correspondiente al directorio de servicios del sistema:
+
+```bash
+sudo cp infraestructura/systemd/<archivo>.service /etc/systemd/system/
+```
+
+Verificar que las rutas de ejecución, el entorno virtual y los parámetros de configuración definidos en el archivo correspondan con la ubicación real del proyecto en la Raspberry Pi.
+
+### 2. Registrar el servicio
+
+Actualizar la configuración de Systemd:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+### 3. Iniciar el servicio
+
+```bash
+sudo systemctl start <nombre-servicio>
+```
+
+### 4. Habilitar el inicio automático
+
+```bash
+sudo systemctl enable <nombre-servicio>
+```
+
+### 5. Verificar el estado
+
+```bash
+sudo systemctl status <nombre-servicio>
+```
+
+Para consultar los registros de ejecución:
+
+```bash
+sudo journalctl -u <nombre-servicio> -f
+```
+
+### 6. Administrar el servicio
+
+Detener el servicio:
+
+```bash
+sudo systemctl stop <nombre-servicio>
+```
+
+Reiniciar el servicio:
+
+```bash
+sudo systemctl restart <nombre-servicio>
+```
+
+Deshabilitar el inicio automático:
+
+```bash
+sudo systemctl disable <nombre-servicio>
+```
+
+### Ejecución del frontend en producción
+
+El frontend debe compilarse y desplegarse como una aplicación web independiente del servicio backend.
+
+Se recomienda utilizar un servidor web como Nginx para servir los archivos estáticos y gestionar las solicitudes hacia la API, evitando ejecutar el servidor de desarrollo del frontend en producción.
