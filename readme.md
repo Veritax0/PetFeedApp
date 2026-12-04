@@ -1,3 +1,113 @@
+# PetFeedApp
+
+**PetFeedApp** es una aplicación IoT para la gestión de un sistema de alimentación automática de mascotas. El proyecto integra una interfaz web, un backend desarrollado en Python y un sistema de comunicación MQTT que permite intercambiar información con los dispositivos físicos del comedero.
+
+La solución está diseñada para centralizar la gestión de la información del dispositivo, procesar los datos recibidos desde los sensores y proporcionar una interfaz para la interacción con el sistema.
+
+## Tecnologías utilizadas
+
+### Backend
+- **Python 3.11+:** lenguaje principal.
+- **FastAPI:** desarrollo de la API REST.
+- **Uvicorn:** servidor ASGI.
+- **SQLAlchemy:** gestión de persistencia e interacción con la base de datos.
+- **Paho MQTT:** comunicación mediante el protocolo MQTT.
+- **Mosquitto:** broker encargado de gestionar la mensajería MQTT.
+- **uv:** gestión de dependencias y entorno de desarrollo.
+
+### Frontend
+
+El directorio `frontend/` contiene la aplicación web, encargada de proporcionar la interfaz gráfica para interactuar con los servicios del backend.
+
+La interfaz se comunica con la API REST para consultar y gestionar la información de la solución PetFeed.
+
+### Infraestructura y pruebas
+- **Systemd:** administración de servicios en sistemas Linux.
+- **pytest:** ejecución de pruebas automatizadas.
+- **HTTPX:** cliente HTTP utilizado en las pruebas.
+
+## Estructura del proyecto
+
+```text
+PetFeedApp/
+│
+├── comedero/
+│   └── ...                 # Código fuente del backend
+│
+├── frontend/
+│   └── ...                 # Aplicación web
+│
+├── mosquitto/
+│   └── ...                 # Configuración del broker MQTT
+│
+├── infraestructura/
+│   └── systemd/
+│       └── ...             # Configuración de servicios
+│
+├── tests/
+│   └── ...                 # Pruebas automatizadas
+│
+├── pyproject.toml          # Configuración y dependencias del backend
+├── uv.lock                 # Versiones bloqueadas de dependencias
+└── README.md               # Documentación del proyecto
+```
+
+### Descripción de los componentes
+
+- **comedero:** contiene la lógica del backend, incluyendo los servicios de procesamiento, la API REST, la comunicación MQTT y la persistencia de información.
+- **frontend:** contiene la interfaz web de la aplicación, desde la cual los usuarios pueden interactuar con las funcionalidades proporcionadas por el backend.
+- **mosquitto:** contiene los archivos de configuración del broker MQTT, responsable de gestionar el intercambio de mensajes entre los dispositivos IoT y los servicios backend.
+- **infraestructura/systemd:** incluye los archivos necesarios para configurar y administrar los servicios del sistema mediante Systemd.
+- **tests:** contiene las pruebas automatizadas utilizadas para verificar el funcionamiento del backend.
+
+## Arquitectura general
+
+La aplicación está organizada en tres componentes principales:
+
+1. **Frontend:** proporciona la interfaz de usuario y realiza solicitudes HTTP a los servicios del backend.
+2. **Backend:** procesa las solicitudes, gestiona la información y coordina la comunicación con los dispositivos mediante MQTT.
+3. **Broker MQTT:** administra el intercambio de mensajes entre el backend y los dispositivos físicos de la solución IoT.
+
+El flujo general de comunicación es el siguiente:
+
+```text
+        Usuario
+           |
+           v
+    +-------------+
+    |  Frontend   |
+    | Aplicación  |
+    |    Web      |
+    +-------------+
+           |
+         HTTP
+           |
+           v
+    +-------------+
+    |   FastAPI   |
+    |   Backend   |
+    +-------------+
+       |       |
+       |       v
+       |   +----------+
+       |   | Database |
+       |   +----------+
+       |
+      MQTT
+       |
+       v
+    +-------------+
+    |  Mosquitto  |
+    | MQTT Broker |
+    +-------------+
+           |
+           v
+    +-------------+
+    | Dispositivo |
+    |    ESP32    |
+    +-------------+
+```
+
 ## Instalación y ejecución
 
 ### Requisitos previos
